@@ -1,31 +1,29 @@
-import { Component, ViewChild, ChangeDetectionStrategy } from '@angular/core';
-import { DxDataGridModule, DxDataGridComponent } from 'devextreme-angular/ui/data-grid';
+import { Component, signal, viewChild } from '@angular/core';
+import { DxDataGridModule, DxDataGridComponent, DxButtonModule } from 'devextreme-angular';
 import { isItemsArray } from 'devextreme-angular/common/data';
 import notify from 'devextreme/ui/notify';
 import { AppService, type Order } from './app.service';
-import { DxButtonModule } from 'devextreme-angular/ui/button';
 
 @Component({
   imports: [DxButtonModule, DxDataGridModule],
+  providers: [AppService],
   selector: 'app-root',
   templateUrl: './app.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./app.component.scss'],
 })
 export class AppComponent {
-  @ViewChild(DxDataGridComponent, { static: false })
-    dataGrid!: DxDataGridComponent<Order, number>;
+  readonly dataGrid = viewChild<DxDataGridComponent<Order, number>>(DxDataGridComponent);
 
   orders: Order[];
 
-  filteredData: Order[] = [];
+  filteredData = signal<Order[]>([]);
 
   constructor(private readonly service: AppService) {
     this.orders = service.getOrders();
   }
 
   getFilteredAndSortedData(): void {
-    const gridInstance = this.dataGrid?.instance;
+    const gridInstance = this.dataGrid()?.instance;
     if (!gridInstance) return;
 
     const filterExpr = gridInstance.getCombinedFilter(true);
@@ -37,7 +35,7 @@ export class AppComponent {
       .load({ filter: filterExpr, sort: loadOptions.sort, group: loadOptions.group })
       .then((result) => {
         if (isItemsArray(result)) {
-          this.filteredData = result;
+          this.filteredData.set(result);
         }
       })
       .catch((error: unknown) => notify(String(error), 'error', 1000));
